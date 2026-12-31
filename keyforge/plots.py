@@ -26,11 +26,11 @@ def plot_time_changes(match_df):
     fig = sp.make_subplots(rows=1, cols=4, horizontal_spacing=0.08)
 
     # Year for each match:
-    years = [int(d[0:4]) for d in match_df["date"]]
+    years = match_df["date"].dt.year.tolist()
 
     # Plots:
     fig.add_trace(go.Scatter(
-        x=match_df["time"],
+        x=match_df["date"],
         y=match_df["number_decks"],
         hovertemplate=(
             "<b>Date:</b> %{x}<br>"
@@ -45,7 +45,7 @@ def plot_time_changes(match_df):
         )
     ), row=1, col=2)
     fig.add_trace(go.Scatter(
-        x=match_df["time"],
+        x=match_df["date"],
         y=match_df["cumulative_matches"],
         hovertemplate=(
             "<b>Date:</b> %{x}<br>"
@@ -53,7 +53,7 @@ def plot_time_changes(match_df):
         )
     ), row=1, col=3)
     fig.add_trace(go.Scatter(
-        x=match_df["time"],
+        x=match_df["date"],
         y=match_df["perc_completion"],
         hovertemplate=(
             "<b>Date:</b> %{x}<br>"

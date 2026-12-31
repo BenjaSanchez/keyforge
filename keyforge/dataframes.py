@@ -36,19 +36,21 @@ HOUSES = {
 
 def deck_df(path="data/decks.csv"):
     """Dataframe with all deck information"""
-    return pd.read_csv(path, index_col=0)
+    deck_df = pd.read_csv(path, index_col=0)
+    deck_df["entry_date"] = pd.to_datetime(deck_df["entry_date"])
+    return deck_df
 
 
 def match_df(path="data/matches.csv", deck_path="data/decks.csv"):
     """Dataframe with all matches' information"""
     match_df = pd.read_csv(path)
-    entry_dates = pd.to_datetime(deck_df(deck_path)["entry_date"])
+    match_df["date"] = pd.to_datetime(match_df["date"])
+    entry_dates = deck_df(deck_path)["entry_date"]
 
     # Add new columns to match df:
     for idx in match_df.index:
         cumulative_matches = idx + 1
-        match_df.loc[idx, "time"] = pd.to_datetime(match_df.loc[idx, "date"])
-        num_decks = sum([match_df.loc[idx, "time"] >= d for d in entry_dates])
+        num_decks = sum([match_df.loc[idx, "date"] >= d for d in entry_dates])
         possible_matches = num_decks * (num_decks - 1) / 2
         match_df.loc[idx, "cumulative_matches"] = int(cumulative_matches)
         match_df.loc[idx, "number_decks"] = int(num_decks)
