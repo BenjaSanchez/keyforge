@@ -41,23 +41,41 @@ def deck_df(path="data/decks.csv"):
     return deck_df
 
 
-def match_df(path="data/matches.csv", deck_path="data/decks.csv"):
+def match_df(path="data/matches.csv"):
     """Dataframe with all matches' information"""
     match_df = pd.read_csv(path)
     match_df["date"] = pd.to_datetime(match_df["date"])
-    entry_dates = deck_df(deck_path)["entry_date"]
 
     # Add new columns to match df:
     for idx in match_df.index:
         cumulative_matches = idx + 1
-        num_decks = sum([match_df.loc[idx, "date"] >= d for d in entry_dates])
-        possible_matches = num_decks * (num_decks - 1) / 2
         match_df.loc[idx, "cumulative_matches"] = int(cumulative_matches)
-        match_df.loc[idx, "number_decks"] = int(num_decks)
-        match_df.loc[idx, "possible_matches"] = int(possible_matches)
-        match_df.loc[idx, "perc_completion"] = round(cumulative_matches / possible_matches * 100, 1)
     
     return match_df
+
+
+def completion_df(match_df, deck_df):
+    """Build cumulative completion points, including deck purchases."""
+    entry_dates = deck_df["entry_date"]
+    completion_df = match_df[["date", "cumulative_matches"]].groupby("date", as_index=False)["cumulative_matches"].max()
+    completion_df["number_decks"] = completion_df["date"].apply(lambda date: sum(entry_dates <= date))
+
+    match_dates = match_df["date"]
+    for purchase_date in sorted(entry_dates.unique()):
+        num_matches_before = sum(match_dates < purchase_date)
+        num_matches_after = sum(match_dates <= purchase_date)
+        purchased_before = sum(entry_dates < purchase_date)
+        purchased_after = sum(entry_dates <= purchase_date)
+        completion_df = completion_df[completion_df["date"] != purchase_date]
+        purchase_rows = pd.DataFrame([[purchase_date, num_matches_after, purchased_after]], columns=["date", "cumulative_matches", "number_decks"])
+        if purchased_before != 0:
+            purchase_rows.loc[1] = [purchase_date, num_matches_before, purchased_before]
+        completion_df = pd.concat([completion_df, purchase_rows], ignore_index=True)
+    completion_df["possible_matches"] = completion_df["number_decks"] * (completion_df["number_decks"] - 1) / 2
+    completion_df["perc_completion"] = np.where(completion_df["possible_matches"] > 0, (completion_df["cumulative_matches"] / completion_df["possible_matches"] * 100).round(1), 0)
+    completion_df = completion_df.sort_values(["date", "perc_completion"], ascending=[True, False], kind="stable", ignore_index=True)
+
+    return completion_df
 
 
 def set_house_df(deck_df):

@@ -23,7 +23,8 @@ def load_analysis():
     data_dir = Path(__file__).resolve().parent.parent / "data"
     deck_path = data_dir / "decks.csv"
     deck_df = dataframes.deck_df(deck_path)
-    match_df = dataframes.match_df(data_dir / "matches.csv", deck_path)
+    match_df = dataframes.match_df(data_dir / "matches.csv")
+    completion_df = dataframes.completion_df(match_df, deck_df)
     match_hm = dataframes.match_hm(deck_df, match_df)
     dataframes.add_deck_stats(deck_df, match_hm)
 
@@ -37,7 +38,7 @@ def load_analysis():
     )
     figures = [
         ("Deck overview", plots.plot_deck_overview(deck_df)),
-        ("Changes over time", plots.plot_time_changes(match_df)),
+        ("Changes over time", plots.plot_time_changes(completion_df)),
         ("Deck statistics", plots.plot_deck_stats(deck_df)),
         ("Win rate vs SAS", plots.plot_win_vs_sas(deck_df)),
         (
@@ -52,7 +53,7 @@ def load_analysis():
         ("Set trends", plots.plot_set_trends(set_df)),
         ("Match results", plots.plot_match_results(match_hm)),
     ]
-    return figures, deck_df, match_df, match_hm, set_plays_hm
+    return figures, deck_df, match_df, completion_df, match_hm, set_plays_hm
 
 
 def next_game_card(deck_df, match_hm, set_plays_hm):
@@ -90,11 +91,12 @@ def dataframe_table(title, dataframe):
     )
 
 
-def dashboard_page(deck_df, match_df, match_hm, set_plays_hm, charts):
+def dashboard_page(deck_df, match_df, completion_df, match_hm, set_plays_hm, charts):
     data_tables = "\n".join(
         [
             dataframe_table("Deck data", deck_df),
             dataframe_table("Match data", match_df),
+            dataframe_table("Completion data", completion_df),
         ]
     )
     styles = (ASSETS_DIR / "dashboard.css").read_text(encoding="utf-8")
@@ -109,7 +111,7 @@ def dashboard_page(deck_df, match_df, match_hm, set_plays_hm, charts):
 
 def export_dashboard(output_path):
     """Write all interactive plots to a self-contained HTML page."""
-    figures, deck_df, match_df, match_hm, set_plays_hm = load_analysis()
+    figures, deck_df, match_df, completion_df, match_hm, set_plays_hm = load_analysis()
     sections = []
     for index, (title, figure) in enumerate(figures):
         figure.update_layout(autosize=True, width=None)
@@ -121,7 +123,7 @@ def export_dashboard(output_path):
         )
         sections.append(render_asset("chart.html", TITLE=escape(title), PLOT=plot_html))
 
-    page = dashboard_page(deck_df, match_df, match_hm, set_plays_hm, sections)
+    page = dashboard_page(deck_df, match_df, completion_df, match_hm, set_plays_hm, sections)
     output_path = Path(output_path)
     output_path.write_text(page, encoding="utf-8")
     return output_path.resolve()
